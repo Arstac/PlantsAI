@@ -1,0 +1,223 @@
+#
+# DigitalOcean App Platform Configuration
+# PlantAI - Plant Health Diagnostic System
+#
+
+name: plantsai
+region: fra
+
+# Environment variables shared across all services
+envs:
+  - key: ENVIRONMENT
+    scope: RUN_AND_BUILD_TIME
+    value: "production"
+
+# Services
+services:
+  # Frontend - React + Vite (served via Nginx)
+  - name: frontend
+    github:
+      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: frontend/Dockerfile
+    build_command: |
+      echo "Building frontend with API_URL=${API_URL}"
+    http_port: 5173
+    instance_count: 1
+    instance_size_slug: basic-xxs  # $5/month
+    routes:
+      - path: /
+    envs:
+      - key: VITE_API_URL
+        scope: BUILD_TIME
+        value: "${backend.PUBLIC_URL}"
+      - key: NODE_ENV
+        scope: RUN_AND_BUILD_TIME
+        value: "production"
+    health_check:
+      http_path: /
+
+  # Backend - FastAPI
+  - name: backend
+    github:
+      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: backend/Dockerfile
+    http_port: 8000
+    instance_count: 1
+    instance_size_slug: basic-xs  # $12/month
+    routes:
+      - path: /api
+      - path: /docs
+      - path: /redoc
+    envs:
+      # Database (auto-injected by App Platform)
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: "${db.DATABASE_URL}"
+
+      # Redis (auto-injected by App Platform)
+      - key: REDIS_URL
+        scope: RUN_TIME
+        value: "${redis.REDIS_URL}"
+
+      # OpenAI API Key (set as secret in App Platform UI)
+      - key: OPENAI_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+
+      # DigitalOcean Spaces (set as secrets in App Platform UI)
+      - key: DO_SPACES_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_REGION
+        scope: RUN_TIME
+        value: "fra1"
+      - key: DO_SPACES_BUCKET
+        scope: RUN_TIME
+        value: "spplantsaidevfra"
+      - key: DO_SPACES_ENDPOINT
+        scope: RUN_TIME
+        value: "https://fra1.digitaloceanspaces.com"
+
+      # JWT Security (set as secret in App Platform UI)
+      - key: SECRET_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: ALGORITHM
+        scope: RUN_TIME
+        value: "HS256"
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        scope: RUN_TIME
+        value: "30"
+
+      # Application Settings
+      - key: CONFIDENCE_THRESHOLD
+        scope: RUN_TIME
+        value: "0.5"
+      - key: RETENTION_DAYS
+        scope: RUN_TIME
+        value: "365"
+      - key: MAX_IMAGE_SIZE_MB
+        scope: RUN_TIME
+        value: "20"
+      - key: MAX_IMAGES_PER_DIAGNOSTIC
+        scope: RUN_TIME
+        value: "3"
+
+      # CORS - Will be updated with your domain
+      - key: ALLOWED_ORIGINS
+        scope: RUN_TIME
+        value: "${frontend.PUBLIC_URL}"
+
+    health_check:
+      http_path: /api/health
+      initial_delay_seconds: 30
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 3
+
+  # Celery Worker - Background tasks for AI processing
+  - name: celery-worker
+    github:
+      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: backend/Dockerfile
+    instance_count: 1
+    instance_size_slug: basic-xs  # $12/month
+    run_command: "celery -A app.core.celery_app worker --loglevel=info --concurrency=2"
+    envs:
+      # Database
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: "${db.DATABASE_URL}"
+
+      # Redis
+      - key: REDIS_URL
+        scope: RUN_TIME
+        value: "${redis.REDIS_URL}"
+
+      # OpenAI API Key
+      - key: OPENAI_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+
+      # DigitalOcean Spaces
+      - key: DO_SPACES_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_REGION
+        scope: RUN_TIME
+        value: "fra1"
+      - key: DO_SPACES_BUCKET
+        scope: RUN_TIME
+        value: "spplantsaidevfra"
+      - key: DO_SPACES_ENDPOINT
+        scope: RUN_TIME
+        value: "https://fra1.digitaloceanspaces.com"
+
+      # Application Settings
+      - key: MAX_IMAGE_SIZE_MB
+        scope: RUN_TIME
+        value: "20"
+
+  # Celery Beat - Scheduled tasks
+  - name: celery-beat
+    github:
+      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: backend/Dockerfile
+    instance_count: 1
+    instance_size_slug: basic-xxs  # $5/month
+    run_command: "celery -A app.core.celery_app beat --loglevel=info"
+    envs:
+      # Database
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: "${db.DATABASE_URL}"
+
+      # Redis
+      - key: REDIS_URL
+        scope: RUN_TIME
+        value: "${redis.REDIS_URL}"
+
+      # Application Settings
+      - key: RETENTION_DAYS
+        scope: RUN_TIME
+        value: "365"
+
+# Databases
+databases:
+  # PostgreSQL for main application data
+  - name: db
+    engine: PG
+    version: "15"
+    production: true
+    cluster_name: plantsai-db-cluster
+    db_name: plantdb
+    db_user: plantuser
+
+# Redis for Celery task queue
+jobs:
+  - name: redis
+    kind: REDIS
+    engine: REDIS
+    version: "7"
+    production: true
+
+# Alerts (optional but recommended)
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+  - rule: SERVICE_RESTARTED
