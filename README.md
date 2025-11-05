@@ -7,7 +7,7 @@ Sistema de diagnóstico de salud de plantas impulsado por IA utilizando GPT-4o V
 
 ## Características
 
-- 🤖 **Diagnóstico con IA**: Utiliza GPT-4o con visión para analizar la salud de las plantas
+- 🤖 **Diagnóstico con IA**: Utiliza GPT-4o con visión para analizar la salud de las plantas.
 - 📸 **Análisis de imágenes**: Sube hasta 3 imágenes por diagnóstico
 - 🌍 **Multilenguaje**: Soporte para Español, Inglés y Francés
 - 📊 **Historial completo**: Rastrea la salud de tus plantas a lo largo del tiempo.
