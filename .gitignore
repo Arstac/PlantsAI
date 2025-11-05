@@ -52,7 +52,7 @@ node_modules/
 npm-debug.log
 yarn-error.log
 .pnpm-debug.log
-package-lock.json
+# package-lock.json - KEEP THIS for reproducible builds in production
 yarn.lock
 pnpm-lock.yaml
 dist/
