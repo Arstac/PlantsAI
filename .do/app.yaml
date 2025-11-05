@@ -17,7 +17,7 @@ services:
   # Frontend - React + Vite (served via Nginx)
   - name: frontend
     github:
-      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      repo: Arstac/PlantsAI
       branch: main
       deploy_on_push: true
     dockerfile_path: frontend/Dockerfile
@@ -41,7 +41,7 @@ services:
   # Backend - FastAPI
   - name: backend
     github:
-      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      repo: Arstac/PlantsAI
       branch: main
       deploy_on_push: true
     dockerfile_path: backend/Dockerfile
@@ -126,7 +126,7 @@ services:
   # Celery Worker - Background tasks for AI processing
   - name: celery-worker
     github:
-      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      repo: Arstac/PlantsAI
       branch: main
       deploy_on_push: true
     dockerfile_path: backend/Dockerfile
@@ -174,7 +174,7 @@ services:
   # Celery Beat - Scheduled tasks
   - name: celery-beat
     github:
-      repo: your-username/PlantsAI  # Replace with your GitHub repo
+      repo: Arstac/PlantsAI
       branch: main
       deploy_on_push: true
     dockerfile_path: backend/Dockerfile
