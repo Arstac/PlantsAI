@@ -142,10 +142,10 @@ workers:
         scope: RUN_TIME
         value: "${db.DATABASE_URL}"
 
-      # Redis (Valkey)
+      # Redis (Valkey - manually created cluster)
       - key: REDIS_URL
         scope: RUN_TIME
-        value: "${redis.REDIS_URL}"
+        type: SECRET
 
       # OpenAI API Key
       - key: OPENAI_API_KEY
@@ -191,10 +191,10 @@ workers:
         scope: RUN_TIME
         value: "${db.DATABASE_URL}"
 
-      # Redis (Valkey)
+      # Redis (Valkey - manually created cluster)
       - key: REDIS_URL
         scope: RUN_TIME
-        value: "${redis.REDIS_URL}"
+        type: SECRET
 
       # Application Settings
       - key: RETENTION_DAYS
@@ -208,11 +208,6 @@ databases:
     engine: PG
     version: "15"
     production: false
-
-  # Valkey (Redis-compatible) for Celery task queue
-  - name: redis
-    engine: VALKEY
-    version: "8"
 
 # Alerts (optional but recommended)
 alerts:
